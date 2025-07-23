@@ -1,8 +1,5 @@
 #include <Arduino.h>
-#include <TinyGPSPlus.h>
-#define GPS_TIME 5000
-
-void showSattelitsInfo(byte* data, int len);
+#include <GPSModule.h>
 
 void calcUBXChecksum(byte *data, int length, byte &CK_A, byte &CK_B) {
   CK_A = 0;
@@ -45,7 +42,7 @@ bool waitForAck(byte clsID, byte msgID, int timeout = 1000) {
   return false;
 }
 
-void setMeasureRate(int periodMs){
+void setMeasureRateUBX(int periodMs){ // work fir this
     byte hexPeriod[2];
     hexPeriod[0] = periodMs & 0xFF;
     hexPeriod[1] = (periodMs >> 8 ) & 0xFF;
@@ -64,7 +61,7 @@ void setMeasureRate(int periodMs){
     // Insert checksum into message
     setPeriodCommand[12] = CK_A;
     setPeriodCommand[13] = CK_B;
-    for (int i =0; i< 14; i++)Serial2.write(setPeriodCommand[i]);
+    for(int i=0; i< 14; i++)Serial2.write(setPeriodCommand[i]);
     delay(500);
     Serial.println("\nMeasure rate set: " + periodMs);
     bool flag = waitForAck(0x06, 0x08);
@@ -73,47 +70,7 @@ void setMeasureRate(int periodMs){
     
 }
 
-void gps_check_ubx(void* param){
-  TinyGPSPlus* gps_ = (TinyGPSPlus*) param;
-  for (;;){
-  while (Serial2.available() > 0) {
-    if (gps_->encode(Serial2.read())) {
-      // Если есть данные
-      if (gps_->location.isValid() && gps_->date.isValid() && gps_->time.isValid() && gps_->speed.isValid()) {
-        // Выводим координаты
-        Serial.print("Latitude: ");
-        Serial.print(gps_->location.lat(), 6);
-        Serial.print(" Longitude: ");
-        Serial.println(gps_->location.lng(), 6);
-        // Выводим время
-        Serial.print("Time: ");
-        Serial.print(gps_->time.hour());
-        Serial.print(":");
-        Serial.print(gps_->time.minute());
-        Serial.print(":");
-        Serial.println(gps_->time.second());
-        // Выводим скорость
-        vTaskDelay(GPS_TIME / portTICK_PERIOD_MS);
-      }
-    }
-  }
-}
-}
-
-
-void serial_check(void* param){
-  for(;;){
-    while (Serial2.available() > 0){
-      Serial.println("-------------------");
-      String data = Serial2.readStringUntil('\n');
-      Serial.println(data);
-      Serial.println("-------------------");
-      vTaskDelay(2000 / portTICK_PERIOD_MS);
-    }
-  }
-}
-
-void enable_glonass(){
+void enableSattelitsUBX(){
     byte setGNSS[] = {
     0xB5, 0x62, 0x06, 0x3E, 0x24, 0x00,
     0x00, 0x02, 0x00,
@@ -133,16 +90,13 @@ void enable_glonass(){
     0x01,                     // device mask: BBR+Flash
     0x17, 0x31                // Checksum (предварительно рассчитан)
     };
-    int saveCommandLen = sizeof(saveCFG);
-    int GLCommandLen = sizeof(setGNSS);
-    Serial2.write(setGNSS, GLCommandLen);
+    enableSattelits(setGNSS);
     bool flag = waitForAck(0x06, 0x3E);
     if (flag)Serial.println("Setting up glonass complete");
     else Serial.println("Setting up glonass ruined");
-    Serial2.write(saveCFG, saveCommandLen);
+    sendCommand(saveCFG);
     flag = waitForAck(0x06, 0x09);
     if (flag)Serial.println("Setting up to eeprom complete");
     else Serial.println("Setting up to eeprom ruined");
     delay(500);
-
 }
