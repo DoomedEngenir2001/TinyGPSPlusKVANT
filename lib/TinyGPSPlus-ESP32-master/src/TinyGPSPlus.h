@@ -231,13 +231,13 @@ public:
   TinyGPSAltitude altitude;
   TinyGPSInteger satellites;
   TinyGPSHDOP hdop;
-
+  u_int8_t Sattelite;
   static const char *libraryVersion() { return _GPS_VERSION; }
 
   static double distanceBetween(double lat1, double long1, double lat2, double long2);
   static double courseTo(double lat1, double long1, double lat2, double long2);
   static const char *cardinal(double course);
-
+  String getSattelite();
   static int32_t parseDecimal(const char *term);
   static void parseDegrees(const char *term, RawDegrees &deg);
 
@@ -247,8 +247,8 @@ public:
   uint32_t passedChecksum()   const { return passedChecksumCount; }
 
 private:
-  enum {GPS_SENTENCE_GPGGA, GPS_SENTENCE_GPRMC, GPS_SENTENCE_OTHER};
-
+  enum {SENTENCE_GPGGA, SENTENCE_GPRMC, SENTENCE_OTHER};
+  enum {GPS_SATTELITE, GLONASS_SATTELTE, GALILEO_SATTELITE, BEIDOU_SATTELITE, OTHER_SATTELITE};
   // parsing state variables
   uint8_t parity;
   bool isChecksumTerm;

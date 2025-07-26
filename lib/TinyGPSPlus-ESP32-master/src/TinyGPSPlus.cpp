@@ -28,14 +28,20 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <stdlib.h>
 
 #define _GPRMCterm   "GPRMC"
+#define _GLRMCterm   "GLRMC"
+#define _GARMCterm   "GARMC"
+#define _BDRMCterm   "BDRMC"
 #define _GPGGAterm   "GPGGA"
+#define _GLGGAterm   "GLGGA"
+#define _GAGGAterm   "GAGGA"
+#define _BDGGAterm   "BDGGA"
 #define _GNRMCterm   "GNRMC"
 #define _GNGGAterm   "GNGGA"
 
 TinyGPSPlus::TinyGPSPlus()
   :  parity(0)
   ,  isChecksumTerm(false)
-  ,  curSentenceType(GPS_SENTENCE_OTHER)
+  ,  curSentenceType(SENTENCE_OTHER)
   ,  curTermNumber(0)
   ,  curTermOffset(0)
   ,  sentenceHasFix(false)
@@ -80,7 +86,7 @@ bool TinyGPSPlus::encode(char c)
   case '$': // sentence begin
     curTermNumber = curTermOffset = 0;
     parity = 0;
-    curSentenceType = GPS_SENTENCE_OTHER;
+    curSentenceType = SENTENCE_OTHER;
     isChecksumTerm = false;
     sentenceHasFix = false;
     return false;
@@ -169,7 +175,7 @@ bool TinyGPSPlus::endOfTermHandler()
 
       switch(curSentenceType)
       {
-      case GPS_SENTENCE_GPRMC:
+      case SENTENCE_GPRMC:
         date.commit();
         time.commit();
         if (sentenceHasFix)
@@ -179,7 +185,7 @@ bool TinyGPSPlus::endOfTermHandler()
            course.commit();
         }
         break;
-      case GPS_SENTENCE_GPGGA:
+      case SENTENCE_GPGGA:
         time.commit();
         if (sentenceHasFix)
         {
@@ -208,12 +214,20 @@ bool TinyGPSPlus::endOfTermHandler()
   // the first term determines the sentence type
   if (curTermNumber == 0)
   {
-    if (!strcmp(term, _GPRMCterm) || !strcmp(term, _GNRMCterm))
-      curSentenceType = GPS_SENTENCE_GPRMC;
-    else if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GNGGAterm))
-      curSentenceType = GPS_SENTENCE_GPGGA;
+    // Sattelite search
+    if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GPRMCterm))Sattelite = GPS_SATTELITE;
+    else if (!strcmp(term, _GLGGAterm) || !strcmp(term, _GLRMCterm))Sattelite = GLONASS_SATTELTE;
+    else if (!strcmp(term, _GAGGAterm) || !strcmp(term, _GARMCterm))Sattelite = GALILEO_SATTELITE;
+    else if (!strcmp(term, _BDGGAterm) || !strcmp(term, _BDRMCterm))Sattelite = BEIDOU_SATTELITE;
+    else if (!strcmp(term, _GNGGAterm) || !strcmp(term, _GNRMCterm))Sattelite = OTHER_SATTELITE;
+    if (!strcmp(term, _GPRMCterm) || !strcmp(term, _GNRMCterm) ||!strcmp(term, _GLRMCterm) // add glonass galileo beidou support
+    || !strcmp(term, _GARMCterm)||!strcmp(term, _BDRMCterm))
+      curSentenceType = SENTENCE_GPRMC;
+    else if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GNGGAterm) || !strcmp(term, _GLGGAterm)
+    ||!strcmp(term, _GAGGAterm) ||!strcmp(term, _BDGGAterm))
+      curSentenceType = SENTENCE_GPGGA;
     else
-      curSentenceType = GPS_SENTENCE_OTHER;
+      curSentenceType = SENTENCE_OTHER;
 
     // Any custom candidates of this sentence type?
     for (customCandidates = customElts; customCandidates != NULL && strcmp(customCandidates->sentenceName, term) < 0; customCandidates = customCandidates->next);
@@ -223,51 +237,51 @@ bool TinyGPSPlus::endOfTermHandler()
     return false;
   }
 
-  if (curSentenceType != GPS_SENTENCE_OTHER && term[0])
+  if (curSentenceType != SENTENCE_OTHER && term[0])
     switch(COMBINE(curSentenceType, curTermNumber))
   {
-    case COMBINE(GPS_SENTENCE_GPRMC, 1): // Time in both sentences
-    case COMBINE(GPS_SENTENCE_GPGGA, 1):
+    case COMBINE(SENTENCE_GPRMC, 1): // Time in both sentences
+    case COMBINE(SENTENCE_GPGGA, 1):
       time.setTime(term);
       break;
-    case COMBINE(GPS_SENTENCE_GPRMC, 2): // GPRMC validity
+    case COMBINE(SENTENCE_GPRMC, 2): // GPRMC validity
       sentenceHasFix = term[0] == 'A';
       break;
-    case COMBINE(GPS_SENTENCE_GPRMC, 3): // Latitude
-    case COMBINE(GPS_SENTENCE_GPGGA, 2):
+    case COMBINE(SENTENCE_GPRMC, 3): // Latitude
+    case COMBINE(SENTENCE_GPGGA, 2):
       location.setLatitude(term);
       break;
-    case COMBINE(GPS_SENTENCE_GPRMC, 4): // N/S
-    case COMBINE(GPS_SENTENCE_GPGGA, 3):
+    case COMBINE(SENTENCE_GPRMC, 4): // N/S
+    case COMBINE(SENTENCE_GPGGA, 3):
       location.rawNewLatData.negative = term[0] == 'S';
       break;
-    case COMBINE(GPS_SENTENCE_GPRMC, 5): // Longitude
-    case COMBINE(GPS_SENTENCE_GPGGA, 4):
+    case COMBINE(SENTENCE_GPRMC, 5): // Longitude
+    case COMBINE(SENTENCE_GPGGA, 4):
       location.setLongitude(term);
       break;
-    case COMBINE(GPS_SENTENCE_GPRMC, 6): // E/W
-    case COMBINE(GPS_SENTENCE_GPGGA, 5):
+    case COMBINE(SENTENCE_GPRMC, 6): // E/W
+    case COMBINE(SENTENCE_GPGGA, 5):
       location.rawNewLngData.negative = term[0] == 'W';
       break;
-    case COMBINE(GPS_SENTENCE_GPRMC, 7): // Speed (GPRMC)
+    case COMBINE(SENTENCE_GPRMC, 7): // Speed (GPRMC)
       speed.set(term);
       break;
-    case COMBINE(GPS_SENTENCE_GPRMC, 8): // Course (GPRMC)
+    case COMBINE(SENTENCE_GPRMC, 8): // Course (GPRMC)
       course.set(term);
       break;
-    case COMBINE(GPS_SENTENCE_GPRMC, 9): // Date (GPRMC)
+    case COMBINE(SENTENCE_GPRMC, 9): // Date (GPRMC)
       date.setDate(term);
       break;
-    case COMBINE(GPS_SENTENCE_GPGGA, 6): // Fix data (GPGGA)
+    case COMBINE(SENTENCE_GPGGA, 6): // Fix data (GPGGA)
       sentenceHasFix = term[0] > '0';
       break;
-    case COMBINE(GPS_SENTENCE_GPGGA, 7): // Satellites used (GPGGA)
+    case COMBINE(SENTENCE_GPGGA, 7): // Satellites used (GPGGA)
       satellites.set(term);
       break;
-    case COMBINE(GPS_SENTENCE_GPGGA, 8): // HDOP
+    case COMBINE(SENTENCE_GPGGA, 8): // HDOP
       hdop.set(term);
       break;
-    case COMBINE(GPS_SENTENCE_GPGGA, 9): // Altitude (GPGGA)
+    case COMBINE(SENTENCE_GPGGA, 9): // Altitude (GPGGA)
       altitude.set(term);
       break;
   }
@@ -332,7 +346,24 @@ const char *TinyGPSPlus::cardinal(double course)
   int direction = (int)((course + 11.25f) / 22.5f);
   return directions[direction % 16];
 }
+String TinyGPSPlus::getSattelite(){
+  switch (Sattelite)
+  {
+  case GPS_SATTELITE:
+    return "GPS";
+  case GLONASS_SATTELTE:
+    return "GLONASS";
+  case GALILEO_SATTELITE:
+    return "GALILEO";
+  case BEIDOU_SATTELITE:
+    return "BEIDOU";
+  case OTHER_SATTELITE:
+    return "GNSS";  
+  default:
+    return "Sattelite undefined";       
+  }
 
+}
 void TinyGPSLocation::commit()
 {
    rawLatData = rawNewLatData;

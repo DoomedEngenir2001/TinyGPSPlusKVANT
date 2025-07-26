@@ -1,5 +1,5 @@
 #include <Arduino.h>
-#include <GPSModule.h>
+#include "GPSModule.h"
 
 void calcUBXChecksum(byte *data, int length, byte &CK_A, byte &CK_B) {
   CK_A = 0;

@@ -1,13 +1,15 @@
 #ifndef GPSMODULE_H
 #define GPSMODULE_H
-#include <UartModule.h>
+#include "UartModule.h"
 #include <Arduino.h>
 #include <TinyGPSPlus.h>
-typedef struct{    
+
+typedef struct{
     TinyGPSPlus* _gps;
-    int _gpsDelay;} TaskArgs;
+    int _gpsDelay;
+}TaskArgs;
 
 void setMesureRate(byte* command);
-void gpsCheck();
+void gpsCheck(void* params);
 void enableSattelits(byte* command);
 #endif
