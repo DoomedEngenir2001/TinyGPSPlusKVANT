@@ -27,8 +27,7 @@ void gpsCheck(void* params){
   for (;;){
   while (Serial2.available() > 0) {
     char c =Serial2.read();
-    gps->encode(c);
-    if(gps->location.isUpdated()){
+    if(gps->encode(c)){
       Serial.println(getGNSSData(gps));
     }
   }

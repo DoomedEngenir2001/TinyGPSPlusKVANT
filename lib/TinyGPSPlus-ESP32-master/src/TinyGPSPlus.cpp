@@ -37,6 +37,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define _BDGGAterm   "BDGGA"
 #define _GNRMCterm   "GNRMC"
 #define _GNGGAterm   "GNGGA"
+#define _GBRMCterm   "GBRMC"
+#define _GBGGAterm   "GBGGA"
+#define _GQRMCterm   "GQRMC"
+#define _GQGGAterm   "GQGGA"
 
 TinyGPSPlus::TinyGPSPlus()
   :  parity(0)
@@ -215,12 +219,15 @@ bool TinyGPSPlus::endOfTermHandler()
   if (curTermNumber == 0)
   {
     // Sattelite search
-    if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GPRMCterm))Sattelite = GPS_SATTELITE;
+    if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GPRMCterm))Sattelite = GPS_SATTELITE; // sattelite identification
     else if (!strcmp(term, _GLGGAterm) || !strcmp(term, _GLRMCterm))Sattelite = GLONASS_SATTELTE;
     else if (!strcmp(term, _GAGGAterm) || !strcmp(term, _GARMCterm))Sattelite = GALILEO_SATTELITE;
-    else if (!strcmp(term, _BDGGAterm) || !strcmp(term, _BDRMCterm))Sattelite = BEIDOU_SATTELITE;
+    else if (!strcmp(term, _BDGGAterm) || !strcmp(term, _BDRMCterm) || !strcmp(term, _GBRMCterm)
+    || !strcmp(term, _GBGGAterm))Sattelite = BEIDOU_SATTELITE;
+    else if (!strcmp(term, _GQGGAterm) || !strcmp(term, _GQRMCterm))Sattelite = QZSS_SATELLITE;
     else if (!strcmp(term, _GNGGAterm) || !strcmp(term, _GNRMCterm))Sattelite = OTHER_SATTELITE;
-    if (!strcmp(term, _GPRMCterm) || !strcmp(term, _GNRMCterm) ||!strcmp(term, _GLRMCterm) // add glonass galileo beidou support
+
+    if (!strcmp(term, _GPRMCterm) || !strcmp(term, _GNRMCterm) ||!strcmp(term, _GLRMCterm) // termin identification
     || !strcmp(term, _GARMCterm)||!strcmp(term, _BDRMCterm))
       curSentenceType = SENTENCE_GPRMC;
     else if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GNGGAterm) || !strcmp(term, _GLGGAterm)
@@ -357,6 +364,8 @@ String TinyGPSPlus::getSattelite(){
     return "GALILEO";
   case BEIDOU_SATTELITE:
     return "BEIDOU";
+  case QZSS_SATELLITE:
+    return "QZSS";
   case OTHER_SATTELITE:
     return "GNSS";  
   default:
