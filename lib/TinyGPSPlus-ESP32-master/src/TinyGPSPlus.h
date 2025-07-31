@@ -238,7 +238,8 @@ public:
   TinyGPSAltitude altitude;
   TinyGPSInteger satellites;
   TinyGPSHDOP hdop;
-  u_int8_t Sattelite;
+  u_int8_t Sattelite; // sattelit 4 coords
+  u_int8_t SatteliteInfo; // visible sattelite info
   static const char *libraryVersion() { return _GPS_VERSION; }
 
   static double distanceBetween(double lat1, double long1, double lat2, double long2);

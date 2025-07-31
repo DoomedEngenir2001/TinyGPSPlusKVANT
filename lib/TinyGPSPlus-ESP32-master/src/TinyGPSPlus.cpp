@@ -226,14 +226,19 @@ bool TinyGPSPlus::endOfTermHandler()
   if (curTermNumber == 0)
   {
     // Sattelite search
-    if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GPRMCterm) )Sattelite = GPS_SATTELITE; // sattelite identification
+    if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GPRMCterm) )Sattelite = GPS_SATTELITE; // sattelite for dot
     else if (!strcmp(term, _GLGGAterm) || !strcmp(term, _GLRMCterm)  )Sattelite = GLONASS_SATTELTE;
     else if (!strcmp(term, _GAGGAterm) || !strcmp(term, _GARMCterm) )Sattelite = GALILEO_SATTELITE;
     else if (!strcmp(term, _BDGGAterm) || !strcmp(term, _BDRMCterm) || !strcmp(term, _GBRMCterm)
     || !strcmp(term, _GBGGAterm))Sattelite = BEIDOU_SATTELITE;
     else if (!strcmp(term, _GQGGAterm) || !strcmp(term, _GQRMCterm)  )Sattelite = QZSS_SATELLITE;
     else if (!strcmp(term, _GNGGAterm) || !strcmp(term, _GNRMCterm)  )Sattelite = OTHER_SATTELITE;
-
+    else if  (!strcmp(term, _GPGSVterm))SatteliteInfo = GPS_SATTELITE; // satteliteinfo for information about visible sats
+    else if  (!strcmp(term, _GLGSVterm))SatteliteInfo = GLONASS_SATTELTE;
+    else if  (!strcmp(term, _GAGSVterm))SatteliteInfo = GALILEO_SATTELITE;
+    else if  (!strcmp(term, _GBGSVterm) ||!strcmp(term, _BDGSVterm)  )SatteliteInfo = BEIDOU_SATTELITE;
+    else if  (!strcmp(term, _GQGSVterm))SatteliteInfo = QZSS_SATELLITE;
+    else if  (!strcmp(term, _GNGSVterm))SatteliteInfo = OTHER_SATTELITE;
     if (!strcmp(term, _GPRMCterm) || !strcmp(term, _GNRMCterm) ||!strcmp(term, _GLRMCterm) // termin identification
     || !strcmp(term, _GARMCterm)||!strcmp(term, _BDRMCterm))
       curSentenceType = SENTENCE_GPRMC;
@@ -302,31 +307,33 @@ bool TinyGPSPlus::endOfTermHandler()
       altitude.set(term);
       break;
     case COMBINE(SENTENCE_GSV,3):
-     Serial.println(term);
-      switch (Sattelite)
+    uint8_t value = (uint8_t)atoi(term);
+    if (value !=0){
+      switch (SatteliteInfo)
       {
-       
       case GPS_SATTELITE:
-        stat.gpSatNum = (uint8_t)atoi(term);
+        stat.gpSatNum = value;
         break;
       case GLONASS_SATTELTE:
-        stat.glSatNum = (uint8_t)atoi(term);
+        stat.glSatNum = value;
         break;
       case GALILEO_SATTELITE:
-        stat.gaSatNum = (uint8_t)atoi(term);
+        stat.gaSatNum = value;
         break;   
       case BEIDOU_SATTELITE:
-        stat.bdSatNum = (uint8_t)atoi(term);
+        stat.bdSatNum = value;
         break;        
       case QZSS_SATELLITE:
-        stat.gqSatNum = (uint8_t)atoi(term);
+        stat.gqSatNum = value;
         break;             
       case OTHER_SATTELITE:
-        stat.gnSatNum = (uint8_t)atoi(term);
+        stat.gnSatNum = value;
         break;        
       default:
         break;
       }
+      break;
+    }
       break;
   }
 
