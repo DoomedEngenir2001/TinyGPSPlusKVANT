@@ -5,5 +5,5 @@
 #include "HTTPClient.h"
 
 bool WiFiConnect(const char* ssid, const char* pwd); // connect wifi 
-bool transferString(const char* api, const char* data);
+bool transferString(const char* api, String* data);
 #endif

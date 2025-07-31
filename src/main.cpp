@@ -24,11 +24,11 @@ void setup() {
   bool status = WiFiConnect(ssid, password);
   if (status){
     Serial.println("wifi connected");
-    xTaskCreate(serialCheckSendHTTP, "gps_check_send_http", 8192, NULL, 1, NULL);
+    // xTaskCreate(serialCheckSendHTTP, "gps_check_send_http", 8192, NULL, 1, NULL);
   } 
   else Serial.println("failed connect");
 
-// xTaskCreate(gpsCheck, "gps_check", 2048, (void*) &args, 1, NULL);
+xTaskCreate(gpsCheck, "gps_check", 2048, (void*) &args, 1, NULL);
 //  xTaskCreate(serialCheck, "serial_check", 2048, NULL, 1, NULL);
 }
 void loop() {}

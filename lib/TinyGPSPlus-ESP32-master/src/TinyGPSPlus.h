@@ -188,7 +188,14 @@ struct TinyGPSHDOP : TinyGPSDecimal
 {
    double hdop() { return value() / 100.0; }
 };
-
+struct SatteliteStat{
+   uint8_t gpSatNum=0;
+   uint8_t glSatNum=0;
+   uint8_t gaSatNum=0;
+   uint8_t gnSatNum=0;
+   uint8_t bdSatNum=0;
+   uint8_t gqSatNum=0;
+};
 class TinyGPSPlus;
 class TinyGPSCustom
 {
@@ -222,7 +229,7 @@ public:
   TinyGPSPlus();
   bool encode(char c); // process one character received from GPS
   TinyGPSPlus &operator << (char c) {encode(c); return *this;}
-
+  SatteliteStat stat; 
   TinyGPSLocation location;
   TinyGPSDate date;
   TinyGPSTime time;
@@ -247,7 +254,7 @@ public:
   uint32_t passedChecksum()   const { return passedChecksumCount; }
 
 private:
-  enum {SENTENCE_GPGGA, SENTENCE_GPRMC, SENTENCE_OTHER};
+  enum {SENTENCE_GPGGA, SENTENCE_GPRMC, SENTENCE_GSV, SENTENCE_OTHER};
   enum {GPS_SATTELITE, GLONASS_SATTELTE, GALILEO_SATTELITE, BEIDOU_SATTELITE, QZSS_SATELLITE, 
    OTHER_SATTELITE};
   // parsing state variables

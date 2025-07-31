@@ -17,11 +17,11 @@ void serialCheckSendHTTP(void* param){
   // String* api = (String*) param;
     for(;;){
     while (Serial2.available() > 0){
-      const char* data = Serial2.readStringUntil('\n').c_str();
+      String data = Serial2.readStringUntil('\n');
       // Serial.println(data);
-      bool status = transferString(api, data);
+      bool status = transferString(api, &data);
       if (status)Serial.println("succesfully sended");
-      else Serial.println("failde to send");
+      else Serial.println("failed to send");
       vTaskDelay(SERIAL_TIME / portTICK_PERIOD_MS);
     }
   }

@@ -41,6 +41,13 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define _GBGGAterm   "GBGGA"
 #define _GQRMCterm   "GQRMC"
 #define _GQGGAterm   "GQGGA"
+#define _GPGSVterm   "GPGSV"
+#define _GLGSVterm   "GLGSV"
+#define _GAGSVterm   "GAGSV"
+#define _BDGSVterm   "BDGSV"
+#define _GBGSVterm   "GBGSV"
+#define _GNGSVterm   "GNGSV"
+#define _GQGSVterm   "GQGSV"
 
 TinyGPSPlus::TinyGPSPlus()
   :  parity(0)
@@ -219,13 +226,13 @@ bool TinyGPSPlus::endOfTermHandler()
   if (curTermNumber == 0)
   {
     // Sattelite search
-    if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GPRMCterm))Sattelite = GPS_SATTELITE; // sattelite identification
-    else if (!strcmp(term, _GLGGAterm) || !strcmp(term, _GLRMCterm))Sattelite = GLONASS_SATTELTE;
-    else if (!strcmp(term, _GAGGAterm) || !strcmp(term, _GARMCterm))Sattelite = GALILEO_SATTELITE;
+    if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GPRMCterm) )Sattelite = GPS_SATTELITE; // sattelite identification
+    else if (!strcmp(term, _GLGGAterm) || !strcmp(term, _GLRMCterm)  )Sattelite = GLONASS_SATTELTE;
+    else if (!strcmp(term, _GAGGAterm) || !strcmp(term, _GARMCterm) )Sattelite = GALILEO_SATTELITE;
     else if (!strcmp(term, _BDGGAterm) || !strcmp(term, _BDRMCterm) || !strcmp(term, _GBRMCterm)
     || !strcmp(term, _GBGGAterm))Sattelite = BEIDOU_SATTELITE;
-    else if (!strcmp(term, _GQGGAterm) || !strcmp(term, _GQRMCterm))Sattelite = QZSS_SATELLITE;
-    else if (!strcmp(term, _GNGGAterm) || !strcmp(term, _GNRMCterm))Sattelite = OTHER_SATTELITE;
+    else if (!strcmp(term, _GQGGAterm) || !strcmp(term, _GQRMCterm)  )Sattelite = QZSS_SATELLITE;
+    else if (!strcmp(term, _GNGGAterm) || !strcmp(term, _GNRMCterm)  )Sattelite = OTHER_SATTELITE;
 
     if (!strcmp(term, _GPRMCterm) || !strcmp(term, _GNRMCterm) ||!strcmp(term, _GLRMCterm) // termin identification
     || !strcmp(term, _GARMCterm)||!strcmp(term, _BDRMCterm))
@@ -233,6 +240,9 @@ bool TinyGPSPlus::endOfTermHandler()
     else if (!strcmp(term, _GPGGAterm) || !strcmp(term, _GNGGAterm) || !strcmp(term, _GLGGAterm)
     ||!strcmp(term, _GAGGAterm) ||!strcmp(term, _BDGGAterm))
       curSentenceType = SENTENCE_GPGGA;
+    else if (!strcmp(term, _GPGSVterm) || !strcmp(term, _GNGSVterm) || !strcmp(term, _GLGSVterm)
+    ||!strcmp(term, _GAGSVterm) ||!strcmp(term, _BDGSVterm))
+      curSentenceType = SENTENCE_GSV;
     else
       curSentenceType = SENTENCE_OTHER;
 
@@ -290,6 +300,33 @@ bool TinyGPSPlus::endOfTermHandler()
       break;
     case COMBINE(SENTENCE_GPGGA, 9): // Altitude (GPGGA)
       altitude.set(term);
+      break;
+    case COMBINE(SENTENCE_GSV,3):
+     Serial.println(term);
+      switch (Sattelite)
+      {
+       
+      case GPS_SATTELITE:
+        stat.gpSatNum = (uint8_t)atoi(term);
+        break;
+      case GLONASS_SATTELTE:
+        stat.glSatNum = (uint8_t)atoi(term);
+        break;
+      case GALILEO_SATTELITE:
+        stat.gaSatNum = (uint8_t)atoi(term);
+        break;   
+      case BEIDOU_SATTELITE:
+        stat.bdSatNum = (uint8_t)atoi(term);
+        break;        
+      case QZSS_SATELLITE:
+        stat.gqSatNum = (uint8_t)atoi(term);
+        break;             
+      case OTHER_SATTELITE:
+        stat.gnSatNum = (uint8_t)atoi(term);
+        break;        
+      default:
+        break;
+      }
       break;
   }
 

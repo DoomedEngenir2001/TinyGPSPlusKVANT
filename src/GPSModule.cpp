@@ -11,12 +11,19 @@ void setMesureRate(byte* command){
     sendCommand(command);
 }
 
-String getGNSSData(TinyGPSPlus* gps){
+String getData(TinyGPSPlus* gps){
   String data =  "Sattelite: " + gps->getSattelite() + '\n' + 
   "Latitude: " + String(gps->location.lat(), 6) + '\n' + 
   "Longitude: " + String(gps->location.lng(), 6) + '\n' + 
   "Date: " + gps->date.day() +'.'+ gps->date.month() +'.'+ gps->date.year() +'.'+ '\n'+
-  "Time: " + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+'\n';
+  "Time: " + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+'\n'+
+  "Visible sattelites info:\n" +
+  "GPS: " + String(gps->stat.gpSatNum)+ '\n' +
+  "GLONASS: " + String(gps->stat.glSatNum)+ '\n' +
+  "GALILEO: " + String(gps->stat.gaSatNum)+ '\n' +
+  "BEIDOU: " + String(gps->stat.bdSatNum)+ '\n' +
+  "QZSS: " + String(gps->stat.gqSatNum)+ '\n' +
+  "GNSS: " + String(gps->stat.gnSatNum)+ '\n';
   return data;
 }
 
@@ -28,7 +35,7 @@ void gpsCheck(void* params){
   while (Serial2.available() > 0) {
     char c =Serial2.read();
     if(gps->encode(c)){
-      Serial.println(getGNSSData(gps));
+      Serial.println(getData(gps));
     }
   }
     vTaskDelay(gpsDelay / portTICK_PERIOD_MS);

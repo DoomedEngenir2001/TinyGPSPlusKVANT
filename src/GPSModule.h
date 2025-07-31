@@ -8,7 +8,7 @@ typedef struct{
     TinyGPSPlus* _gps;
     int _gpsDelay;
 }TaskArgs;
-
+String getData(TinyGPSPlus* gps);
 void setMesureRate(byte* command);
 void gpsCheck(void* params);
 void enableSattelits(byte* command);
