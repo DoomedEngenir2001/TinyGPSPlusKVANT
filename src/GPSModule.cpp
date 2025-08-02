@@ -2,15 +2,25 @@
 #include <Arduino.h>
 #include <TinyGPSPlus.h>
 
+#include "UserHTTPClient.h"
+
 const portTickType xTicksToWait = 1000 / portTICK_RATE_MS;
+const char* api_ = "http://192.168.1.34:8000/gps_data";
 
 typedef struct{
     TinyGPSPlus* _gps;
     int _gpsDelay;
-    QueueHandle_t* queue_;
-    // char* savePlaceholder;
     String moduleName_;
 }TaskArgs;
+
+typedef struct{
+    TinyGPSPlus* _gps;
+    int _gpsDelay;
+    String moduleName_;
+    SemaphoreHandle_t mutex_;
+    char* buffer;
+}TaskArgsWiFi;
+
 
 void setMesureRate(byte* command){
     sendCommand(command);
@@ -32,36 +42,76 @@ String getData(TinyGPSPlus* gps, String moduleName){
   "GNSS: " + String(gps->stat.gnSatNum)+ '\n';
   return data;
 }
+String getHTMLData(TinyGPSPlus* gps, String moduleName){
+  String data =  "<div>GPS Module: " + moduleName + "</div>" +
+  "<div>Sattelite: " + gps->getSattelite() + "</div>" + 
+  "<div>Latitude: " + String(gps->location.lat(), 6) + "</div>" + 
+  "<div>Longitude: " + String(gps->location.lng(), 6) + "</div>" + 
+  "<div>Date: " + gps->date.day() +'.'+ gps->date.month() +'.'+ gps->date.year() +'.'+ "</div>"+
+  "<div>Time: " + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+"</div>"+
+  "<div>Visible sattelites info:</div>" +
+  "<div>GPS: " + String(gps->stat.gpSatNum)+ "</div>" +
+  "<div>GLONASS: " + String(gps->stat.glSatNum)+ "</div>" +
+  "<div>GALILEO: " + String(gps->stat.gaSatNum)+ "</div>" +
+  "<div>BEIDOU: " + String(gps->stat.bdSatNum)+ "</div>" +
+  "<div>QZSS: " + String(gps->stat.gqSatNum)+ "</div>" +
+  "<div>GNSS: " + String(gps->stat.gnSatNum)+ "</div>";
+  return data;
+}
+String getJSONData(TinyGPSPlus* gps, String moduleName){
+  String data =  "{\"Module\":";
+  data = data + '\"' + moduleName + "\"," +
+  "\"Sattelite\":" + '\"' + gps->getSattelite() + "\"," + 
+  "\"Latitude\":" + '\"' + String(gps->location.lat(), 6) + "\"," + 
+  "\"Longitude\":" + '\"' + String(gps->location.lng(), 6) +"\"," + 
+  "\"Time\":" + '\"' + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+"\","+
 
+  "\"GPS\":" + '\"' + String(gps->stat.gpSatNum)+ "\"," +
+  "\"GLONASS\":" + '\"' + String(gps->stat.glSatNum)+ "\"," +
+  "\"GALILEO\":" + '\"' + String(gps->stat.gaSatNum)+ "\"," +
+  "\"BEIDOU\":" + '\"' + String(gps->stat.bdSatNum)+ "\"," +
+  "\"QZSS\":" + '\"' + String(gps->stat.gqSatNum)+ "\"," +
+  "\"GNSS\":" + '\"' + String(gps->stat.gnSatNum)+ "\"}";
+  return data;
+}
 void gpsCheck(void* params) {
     TaskArgs* args = (TaskArgs*) params;
     TinyGPSPlus* gps = args->_gps;
     int gpsDelay = args->_gpsDelay;
-    QueueHandle_t* queue = args->queue_;
     String moduleName = args->moduleName_;
-
     for (;;) {
         while (Serial2.available() > 0) {
             char c = Serial2.read();
             if (gps->encode(c)) {
                 String GPSdata = getData(gps, moduleName);
-                char* data = (char*) malloc(500);
-                if (data != nullptr) {
-                    strncpy(data, GPSdata.c_str(), 499);
-                    data[499] = '\0';
-
-                    if (xQueueSend(*queue, data, 0) == pdTRUE) {
-                        Serial.println("Success added to queue");
-                    } else {
-                        Serial.println("Queue full, discarding");
-                        free(data);
-                    }
-                }
+                Serial.println(GPSdata);
             }
         }
+        vTaskDelay(gpsDelay / portTICK_PERIOD_MS);
+    }
+}
+
+void gpsCheckClient(void* params){
+    for (;;) {
+        TaskArgsWiFi* args = (TaskArgsWiFi*) params;
+        SemaphoreHandle_t mutex = args->mutex_;
+        xSemaphoreTake(mutex, portMAX_DELAY);
+        TinyGPSPlus* gps = args->_gps;
+        int gpsDelay = args->_gpsDelay;
+        String moduleName = args->moduleName_;
+        while (Serial2.available() > 0) {
+            char c = Serial2.read();
+            if (gps->encode(c)) {
+                  String GPSdata = getJSONData(gps, moduleName);
+                  Serial.println(GPSdata);
+                  transferString(api_, &GPSdata);
+            }
+        }
+        xSemaphoreGive(mutex);
         vTaskDelay(gpsDelay / portTICK_PERIOD_MS);
     }
 }
 void enableSattelits(byte* command){
     sendCommand(command);
 }
+

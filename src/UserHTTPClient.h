@@ -8,7 +8,7 @@
 typedef struct{
     TinyGPSPlus* _gps;
     String module_name;
-    QueueHandle_t* queue_;
+    SemaphoreHandle_t mutex;
 } TaskArgsServer;
 
 bool WiFiConnect(const char* ssid, const char* pwd); // connect wifi 
