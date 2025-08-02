@@ -59,19 +59,18 @@ String getHTMLData(TinyGPSPlus* gps, String moduleName){
   return data;
 }
 String getJSONData(TinyGPSPlus* gps, String moduleName){
-  String data =  "{\"Module\":";
+  String data =  "{\"module\":";
   data = data + '\"' + moduleName + "\"," +
-  "\"Sattelite\":" + '\"' + gps->getSattelite() + "\"," + 
-  "\"Latitude\":" + '\"' + String(gps->location.lat(), 6) + "\"," + 
-  "\"Longitude\":" + '\"' + String(gps->location.lng(), 6) +"\"," + 
-  "\"Time\":" + '\"' + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+"\","+
-
-  "\"GPS\":" + '\"' + String(gps->stat.gpSatNum)+ "\"," +
-  "\"GLONASS\":" + '\"' + String(gps->stat.glSatNum)+ "\"," +
-  "\"GALILEO\":" + '\"' + String(gps->stat.gaSatNum)+ "\"," +
-  "\"BEIDOU\":" + '\"' + String(gps->stat.bdSatNum)+ "\"," +
-  "\"QZSS\":" + '\"' + String(gps->stat.gqSatNum)+ "\"," +
-  "\"GNSS\":" + '\"' + String(gps->stat.gnSatNum)+ "\"}";
+  "\"sattelite\":" + '\"' + gps->getSattelite() + "\"," + 
+  "\"latitude\":" + '\"' + String(gps->location.lat(), 6) + "\"," + 
+  "\"longitude\":" + '\"' + String(gps->location.lng(), 6) +"\"," + 
+  "\"time\":" + '\"' + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+"\","+
+  "\"gps\":" + '\"' + String(gps->stat.gpSatNum)+ "\"," +
+  "\"glonass\":" + '\"' + String(gps->stat.glSatNum)+ "\"," +
+  "\"galileo\":" + '\"' + String(gps->stat.gaSatNum)+ "\"," +
+  "\"beidou\":" + '\"' + String(gps->stat.bdSatNum)+ "\"," +
+  "\"qzss\":" + '\"' + String(gps->stat.gqSatNum)+ "\"," +
+  "\"gnss\":" + '\"' + String(gps->stat.gnSatNum)+ "\"}";
   return data;
 }
 void gpsCheck(void* params) {
@@ -103,7 +102,6 @@ void gpsCheckClient(void* params){
             char c = Serial2.read();
             if (gps->encode(c)) {
                   String GPSdata = getJSONData(gps, moduleName);
-                  Serial.println(GPSdata);
                   transferString(api_, &GPSdata);
             }
         }
