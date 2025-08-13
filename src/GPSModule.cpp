@@ -1,11 +1,11 @@
 #include <UartModule.h>
 #include <Arduino.h>
 #include <TinyGPSPlus.h>
-
 #include "UserHTTPClient.h"
-
+#define GPS_SCAN_TIME 100 // нужно чаще проверять gps, чтобы не было ситуции, когда мы к нему обращаемся, а в сериале нихуя нет
 const portTickType xTicksToWait = 1000 / portTICK_RATE_MS;
 const char* api_ = "http://192.168.1.34:8000/gps_data";
+// const char* api_ = "http://10.197.143.200:8000/gps_data"; // change
 
 typedef struct{
     TinyGPSPlus* _gps;
@@ -102,11 +102,12 @@ void gpsCheckClient(void* params){
             char c = Serial2.read();
             if (gps->encode(c)) {
                   String GPSdata = getJSONData(gps, moduleName);
+                  Serial.print(GPSdata);
                   transferString(api_, &GPSdata);
             }
         }
         xSemaphoreGive(mutex);
-        vTaskDelay(gpsDelay / portTICK_PERIOD_MS);
+        vTaskDelay(GPS_SCAN_TIME / portTICK_PERIOD_MS);
     }
 }
 void enableSattelits(byte* command){

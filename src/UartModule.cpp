@@ -2,6 +2,7 @@
 #include "UserHTTPClient.h"
 #define SERIAL_TIME 2000
 const char* api= "http://192.168.1.34:8000/gps_data"; // fix it
+
 void serialCheck(void* param){
   for(;;){
     while (Serial2.available() > 0){

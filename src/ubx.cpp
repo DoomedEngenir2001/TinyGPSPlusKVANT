@@ -46,7 +46,6 @@ void setMeasureRateUBX(int periodMs){ // work fir this
     byte hexPeriod[2];
     hexPeriod[0] = periodMs & 0xFF;
     hexPeriod[1] = (periodMs >> 8 ) & 0xFF;
-    Serial.print(hexPeriod[0] + " " + hexPeriod[1]);
     byte setPeriodCommand[] = {
         0xB5, 0x62, // ubx header
         0x06, 0x08, // Message class + ID (CFG-RATE)
