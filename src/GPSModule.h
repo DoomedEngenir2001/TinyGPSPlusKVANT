@@ -5,19 +5,19 @@
 #include <TinyGPSPlus.h>
 // #include <bluetooth.h>
 
-typedef struct{
-    TinyGPSPlus* _gps;
-    int _gpsDelay;
-    String moduleName_;
-    char* buffer;
-}TaskArgs;
+// typedef struct{
+//     TinyGPSPlus* _gps;
+//     int _gpsDelay;
+//     String moduleName_;
+//     char* buffer;
+// }TaskArgs;
 
-typedef struct{
-    TinyGPSPlus* _gps;
-    int _gpsDelay;
-    String moduleName_;
-    SemaphoreHandle_t mutex_;
-}TaskArgsWiFi;
+// typedef struct{
+//     TinyGPSPlus* _gps;
+//     int _gpsDelay;
+//     String moduleName_;
+//     SemaphoreHandle_t mutex_;
+// }TaskArgsWiFi;
 
 // typedef  struct{
 //     BLEServer* server;
