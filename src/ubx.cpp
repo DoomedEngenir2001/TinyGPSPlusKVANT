@@ -69,33 +69,33 @@ void setMeasureRateUBX(int periodMs){ // work fir this
     
 }
 
-void enableSattelitsUBX(){
-    byte setGNSS[] = {
-    0xB5, 0x62, 0x06, 0x3E, 0x24, 0x00,
-    0x00, 0x02, 0x00,
-    0x02,             // 2 системы: GPS + GLONASS
-    0x00, 0x08, 0x08, 0x01, // GPS: id=0, 8 каналов, включено
-    0x06, 0x08, 0x08, 0x01, // GLONASS: id=6, 8 каналов, включено
-    // Остальные байты 0x00 для заполнения до 0x24 (36 байт payload)
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0xAA, 0xB0  // Checksum (предварительно рассчитан)
-    };
-    byte saveCFG[] = {
-    0xB5, 0x62, 0x06, 0x09, 0x0D, 0x00,
-    0x00, 0x00, 0x00, 0x00,   // clear mask
-    0xFF, 0xFF, 0x00, 0x00,   // save mask (всё)
-    0x00, 0x00, 0x00, 0x00,   // load mask
-    0x01,                     // device mask: BBR+Flash
-    0x17, 0x31                // Checksum (предварительно рассчитан)
-    };
-    enableSattelits(setGNSS);
-    bool flag = waitForAck(0x06, 0x3E);
-    if (flag)Serial.println("Setting up glonass complete");
-    else Serial.println("Setting up glonass ruined");
-    sendCommand(saveCFG);
-    flag = waitForAck(0x06, 0x09);
-    if (flag)Serial.println("Setting up to eeprom complete");
-    else Serial.println("Setting up to eeprom ruined");
-    delay(500);
-}
+// void enableSattelitsUBX(){
+//     byte setGNSS[] = {
+//     0xB5, 0x62, 0x06, 0x3E, 0x24, 0x00,
+//     0x00, 0x02, 0x00,
+//     0x02,             // 2 системы: GPS + GLONASS
+//     0x00, 0x08, 0x08, 0x01, // GPS: id=0, 8 каналов, включено
+//     0x06, 0x08, 0x08, 0x01, // GLONASS: id=6, 8 каналов, включено
+//     // Остальные байты 0x00 для заполнения до 0x24 (36 байт payload)
+//     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+//     0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+//     0xAA, 0xB0  // Checksum (предварительно рассчитан)
+//     };
+//     byte saveCFG[] = {
+//     0xB5, 0x62, 0x06, 0x09, 0x0D, 0x00,
+//     0x00, 0x00, 0x00, 0x00,   // clear mask
+//     0xFF, 0xFF, 0x00, 0x00,   // save mask (всё)
+//     0x00, 0x00, 0x00, 0x00,   // load mask
+//     0x01,                     // device mask: BBR+Flash
+//     0x17, 0x31                // Checksum (предварительно рассчитан)
+//     };
+//     enableSattelits(setGNSS);
+//     bool flag = waitForAck(0x06, 0x3E);
+//     if (flag)Serial.println("Setting up glonass complete");
+//     else Serial.println("Setting up glonass ruined");
+//     sendCommand(saveCFG);
+//     flag = waitForAck(0x06, 0x09);
+//     if (flag)Serial.println("Setting up to eeprom complete");
+//     else Serial.println("Setting up to eeprom ruined");
+//     delay(500);
+// }

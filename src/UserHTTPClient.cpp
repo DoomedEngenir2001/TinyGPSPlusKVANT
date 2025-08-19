@@ -84,8 +84,8 @@ void server_run(void* params){
         xSemaphoreTake(mutex, portMAX_DELAY);
         TinyGPSPlus* gps = args->_gps;
         String moduleName = args->module_name;
-        String data = getHTMLData(args->_gps, args->module_name);
-        snprintf(index_html, sizeof(index_html), index_html_tpl, data.c_str());
+        // String data = getHTMLData(args->_gps, args->module_name);
+        // snprintf(index_html, sizeof(index_html), index_html_tpl, data.c_str());
         server.handleClient();
         xSemaphoreGive(mutex);
         vTaskDelay(1000 / portTICK_PERIOD_MS);

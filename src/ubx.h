@@ -3,5 +3,5 @@
 #include <Arduino.h>
 #include "GPSModule.h"
 void setMeasureRateUBX(int periodMs);
-void enableSattelitsUBX();
+// void enableSattelitsUBX();
 #endif
