@@ -1,141 +1,129 @@
-#include <UartModule.h>
-#include <Arduino.h>
-#include <TinyGPSPlus.h>
-#include "UserHTTPClient.h"
-// #include <bluetooth.h>
+#include <GPSModule.h>
 
-#define GPS_SCAN_TIME 100 // нужно чаще проверять gps, чтобы не было ситуции, когда мы к нему обращаемся, а в сериале нихуя нет
-const portTickType xTicksToWait = 1000 / portTICK_RATE_MS;
-const char* api_ = "http://192.168.1.34:8000/gps_data";
-// const char* api_ = "http://10.197.143.200:8000/gps_data"; // change
-typedef struct{
-    TinyGPSPlus* _gps;
-    int _gpsDelay;
-    String moduleName_;
-}TaskArgs;
+GPSModule::GPSModule(TinyGPSPlus* _gps, GPSModule_t type): gps(_gps), module(type){}
 
-// typedef  struct{
-//     BLEServer* server;
-//     BLEService* service; 
-//     BLEAdvertising* adv;
-//     BLECharacteristic* gpsBLEData;
-//     TinyGPSPlus* _gps;
-//     String moduleName_;
-//  }TaskArgsBLE;
+bool GPSModule::waitForAckUBX(byte clsID, byte msgID, int timeout){
+      unsigned long start = millis();
+        while (millis() - start < timeout) {
+            if (Serial2.available() >= 10) { // ACK packet is always 10 bytes
+            if (Serial2.read() == 0xB5 && Serial2.read() == 0x62) {
+                byte cls = Serial2.read();
+                byte id = Serial2.read();
+                byte lenL = Serial2.read();
+                byte lenH = Serial2.read();
+                byte ackCls = Serial2.read();
+                byte ackID = Serial2.read();
+                Serial2.read(); // CK_A
+                Serial2.read(); // CK_B
 
-typedef struct{
-    TinyGPSPlus* _gps;
-    int _gpsDelay;
-    String moduleName_;
-    SemaphoreHandle_t mutex_;
-    char* buffer;
-}TaskArgsWiFi;
-
-
-void setMesureRate(byte* command){
-    sendCommand(command);
+                if (cls == 0x05) { // ACK class
+                if (id == 0x01 && ackCls == clsID && ackID == msgID) {
+                    Serial.println("ACK received");
+                    return true;
+                }
+                if (id == 0x00 && ackCls == clsID && ackID == msgID) {
+                    Serial.println("NAK received");
+                    return false;
+                }
+                }
+            }
+         }
+        }
+        Serial.println("No ACK/NAK received (timeout)");
+        return false;
 }
 
-String getData(TinyGPSPlus* gps, String moduleName){
+void GPSModule::calcChecksum(byte *data, int length, byte &CK_A, byte &CK_B){
+    CK_A = 0;
+    CK_B = 0;
+
+    for (int i = 0; i < length; i++) {
+        CK_A += data[i];
+        CK_B += CK_A;
+    }
+}
+
+bool GPSModule::setMeasureRateTAU(int periodMs){
+  uint8_t command[] = {
+    0xF1, 0xD9,
+    0x06, 0x42,
+    0x14, 0x00,
+    0x00, 0x0A,
+    0x38, 0x00,
+    0x64, 0x00,
+    0x00, 0x00,
+    0x00, 0x00,
+    0x00, 0x00,
+    0x00, 0x00,
+    0x00, 0x00,
+    0x00, 0x00,
+    0x00, 0x00,
+    0x02, 0x24
+  };
+
+   command[6] = (byte) periodMs & 0xFF;
+   command[7] = (byte) (periodMs >> 8) & 0xFF;
+
+  int payloadLen = command[4] | (command[5] << 8);
+  int checksumLen = 4 + payloadLen; 
+
+  uint8_t CK_A, CK_B;
+  calcChecksum(&command[2], checksumLen, CK_A, CK_B);
+
+  int cmdSize = sizeof(command);
+  command[cmdSize - 2] = CK_A;
+  command[cmdSize - 1] = CK_B;
+  for(int i=0; i< sizeof(command); i++)Serial2.write(command[i]);
+  return true;
+}
+
+
+bool GPSModule::setMeasureRateUBX(int periodMs){
+    byte hexPeriod[2];
+    hexPeriod[0] = periodMs & 0xFF;
+    hexPeriod[1] = (periodMs >> 8 ) & 0xFF;
+    byte setPeriodCommand[] = {
+        0xB5, 0x62, // ubx header
+        0x06, 0x08, // Message class + ID (CFG-RATE)
+        0x06, 0x00, // payload length
+        hexPeriod[0], hexPeriod[1], // measurement period
+        0x01, 0x00, // navRate
+        0x01, 0x00, // timeRef
+        0x00, 0x00, // checksum
+    };
+    byte CK_A, CK_B;
+    calcChecksum(&setPeriodCommand[2], 10, CK_A, CK_B);
+    setPeriodCommand[12] = CK_A;
+    setPeriodCommand[13] = CK_B;
+    for(int i=0; i< 14; i++)Serial2.write(setPeriodCommand[i]);
+    delay(500);
+    bool flag = waitForAckUBX(0x06, 0x08, 1000);
+    return flag;
+}
+
+bool GPSModule::encode(char c){
+    return gps->encode(c);
+}
+
+String GPSModule::getData(){
+  String moduleName;
+  if (module == UBX) {
+    moduleName = "UBX";
+  } else if (module == TAU){
+    moduleName = "TAU";
+  }
   String data =  "GPS Module: " + moduleName + '\n' +
-//   "Sattelite: " + gps->getSattelite() + '\n' + 
+  "Sattelite: " + gps->getSattelite() + '\n' + 
   "Latitude: " + String(gps->location.lat(), 6) + '\n' + 
   "Longitude: " + String(gps->location.lng(), 6) + '\n' + 
   "Date: " + gps->date.day() +'.'+ gps->date.month() +'.'+ gps->date.year() +'.'+ '\n'+
-  "Time: " + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+'\n';//+
-//   "Visible sattelites info:\n" +
-//   "GPS: " + String(gps->stat.gpSatNum)+ '\n' +
-//   "GLONASS: " + String(gps->stat.glSatNum)+ '\n' +
-//   "GALILEO: " + String(gps->stat.gaSatNum)+ '\n' +
-//   "BEIDOU: " + String(gps->stat.bdSatNum)+ '\n' +
-//   "QZSS: " + String(gps->stat.gqSatNum)+ '\n' +
-//   "GNSS: " + String(gps->stat.gnSatNum)+ '\n';
+  "Time: " + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+'\n' +
+  "Visible sattelites info:\n" +
+  "GPS: " + String(gps->stat.gpSatNum)+ '\n' +
+  "GLONASS: " + String(gps->stat.glSatNum)+ '\n' +
+  "GALILEO: " + String(gps->stat.gaSatNum)+ '\n' +
+  "BEIDOU: " + String(gps->stat.bdSatNum)+ '\n' +
+  "QZSS: " + String(gps->stat.gqSatNum)+ '\n' +
+  "GNSS: " + String(gps->stat.gnSatNum)+ '\n';
   return data;
 }
-// String getHTMLData(TinyGPSPlus* gps, String moduleName){
-//   String data =  "<div>GPS Module: " + moduleName + "</div>" +
-//   "<div>Sattelite: " + gps->getSattelite() + "</div>" + 
-//   "<div>Latitude: " + String(gps->location.lat(), 6) + "</div>" + 
-//   "<div>Longitude: " + String(gps->location.lng(), 6) + "</div>" + 
-//   "<div>Date: " + gps->date.day() +'.'+ gps->date.month() +'.'+ gps->date.year() +'.'+ "</div>"+
-//   "<div>Time: " + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+"</div>"+
-//   "<div>Visible sattelites info:</div>" +
-//   "<div>GPS: " + String(gps->stat.gpSatNum)+ "</div>" +
-//   "<div>GLONASS: " + String(gps->stat.glSatNum)+ "</div>" +
-//   "<div>GALILEO: " + String(gps->stat.gaSatNum)+ "</div>" +
-//   "<div>BEIDOU: " + String(gps->stat.bdSatNum)+ "</div>" +
-//   "<div>QZSS: " + String(gps->stat.gqSatNum)+ "</div>" +
-//   "<div>GNSS: " + String(gps->stat.gnSatNum)+ "</div>";
-//   return data;
-// }
-String getJSONData(TinyGPSPlus* gps, String moduleName){
-  String data =  "{\"module\":";
-  data = data + '\"' + moduleName + "\"," +
-  "\"latitude\":" + '\"' + String(gps->location.lat(), 6) + "\"," + 
-  "\"longitude\":" + '\"' + String(gps->location.lng(), 6) +"\"," + 
-  "\"time\":" + '\"' + gps->time.hour() +':'+gps->time.minute() +':'+ gps->time.second() +'.'+gps->time.centisecond()+"\",";
-  return data;
-}
-void gpsCheck(void* params) {
-    TaskArgs* args = (TaskArgs*) params;
-    TinyGPSPlus* gps = args->_gps;
-    int gpsDelay = args->_gpsDelay;
-    String moduleName = args->moduleName_;
-    for (;;) {
-        while (Serial2.available() > 0) {
-            char c = Serial2.read();
-            if (gps->encode(c)) {
-                String GPSdata = getData(gps, moduleName);
-                Serial.println(GPSdata);
-            }
-        }
-        vTaskDelay(gpsDelay / portTICK_PERIOD_MS);
-    }
-}
-
-void gpsCheckClient(void* params){
-    for (;;) {
-        TaskArgsWiFi* args = (TaskArgsWiFi*) params;
-        SemaphoreHandle_t mutex = args->mutex_;
-        xSemaphoreTake(mutex, portMAX_DELAY);
-        TinyGPSPlus* gps = args->_gps;
-        int gpsDelay = args->_gpsDelay;
-        String moduleName = args->moduleName_;
-        while (Serial2.available() > 0) {
-            char c = Serial2.read();
-            if (gps->encode(c)) {
-                  String GPSdata = getJSONData(gps, moduleName);
-                  Serial.print(GPSdata);
-                  transferString(api_, &GPSdata);
-            }
-        }
-        xSemaphoreGive(mutex);
-        vTaskDelay(GPS_SCAN_TIME / portTICK_PERIOD_MS);
-    }
-}
-// void gpsCheckBLE(void* params){
-//         for (;;) {
-//         TaskArgsBLE* args = (TaskArgsBLE*) params;
-//         BLEServer* server = args->server;
-//         BLEService* service = args->service;
-//         BLEAdvertising* adv = args->adv;
-//         BLECharacteristic* gpsBLEData = args->gpsBLEData;
-//         String module = args->moduleName_;
-//         TinyGPSPlus* gps = args->_gps;
-//             while (Serial2.available() > 0) {
-//             char c = Serial2.read();
-//             if (gps->encode(c)) {
-//                   String GPSdata = getJSONData(gps, "TAU 1201");
-//                   Serial.print(GPSdata);
-//                   gpsBLEData->setValue(GPSdata.c_str());
-//                   gpsBLEData->notify();
-//             }
-//         }
-//         vTaskDelay(GPS_SCAN_TIME / portTICK_PERIOD_MS);
-//     }
-
-// }
-void enableSattelits(byte* command){
-    sendCommand(command);
-}
-
